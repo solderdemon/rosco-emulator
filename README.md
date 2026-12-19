@@ -245,6 +245,9 @@ checks their return to WozMon, and checks that quickload still runs:
 python3 scripts/test-sd-boot.py
 ```
 
+The bundled m68k ROM is the stable rosco firmware 2.42, the same version the
+SolderDemon m68k boards use.
+
 The bundled 6502 ROM comes from hardware repository commit
 `d04e33043924147a309b692fe241f6d1910d6580`, with the sector-address fix in
 `scripts/firmware-fat32.patch`. See [ROM provenance](roms/README.md) for
@@ -260,7 +263,7 @@ scripts/smoke-test.sh                    # all of them
 scripts/smoke-test.sh -t 16 rosco_6502   # one, given longer
 ```
 
-Other options: `-t SECONDS` for how long to run (default 8 emulated seconds,
+Other options: `-t SECONDS` for how long to run (default 11 emulated seconds,
 about a second of wall clock), `-i` for a window instead of headless, `-r` to
 keep the ANSI escapes, and `--` to pass anything else through to the emulator.
 
