@@ -78,7 +78,16 @@ make -j$(nproc)
 ```
 
 `rosco` is the default target, so no `TARGET=` is needed. The resulting binary is
-`./rosco` in the top of the tree.
+`./rosco` in the top of the tree. Both x86_64 and ARM64 hosts are supported, and
+the build is always native to the machine it runs on.
+
+On macOS, with the Xcode command line tools installed, SDL3 from Homebrew is the
+only other thing needed:
+
+```sh
+brew install sdl3
+make -j$(sysctl -n hw.ncpu)
+```
 
 Qt is only there for the debugger, and it is the one dependency worth dropping if
 you do not want it - `qt6-base-dev` pulls in a lot for what it is. Building
@@ -94,9 +103,10 @@ generated project files are reused and the new setting is ignored.
 
 ### Prebuilt binaries
 
-Every tagged release attaches `rosco-emulator-<version>-linux-x86_64.tar.gz`,
+Every tagged release attaches `rosco-emulator-<version>-linux-x86_64.tar.gz` and,
+from the first release after 1.1.0, `-linux-aarch64.tar.gz` for ARM64, each
 holding the stripped binary, the ROM sets, the test scripts and the bgfx
-shaders. It is built on Ubuntu 22.04 without Qt, so it wants glibc 2.35 or
+shaders. They are built on Ubuntu 22.04 without Qt, so they want glibc 2.35 or
 newer - Ubuntu 22.04, Debian 12 or anything since - and the runtime halves of
 the packages above:
 
@@ -117,6 +127,10 @@ docker run --rm --entrypoint rosco-smoke-test solderdemon/rosco-emulator
 
 That second line boots all five machines and prints a line for each, which is
 the same check CI runs on every build.
+
+Releases after 1.1.0 carry both `linux/amd64` and `linux/arm64`, and Docker picks
+the one that matches the host, so an Apple Silicon Mac or a Raspberry Pi with a
+64-bit system runs it natively.
 
 The image carries the emulator, the ROM sets and both test scripts. Its
 entrypoint is the emulator itself, so anything after the image name goes
@@ -159,6 +173,9 @@ Dockerfile that keeps only the runtime libraries in the result:
 ```sh
 docker build -t rosco-emulator .
 ```
+
+It compiles one file per core, which can run Docker Desktop out of memory; add
+`--build-arg JOBS=4` to hold it back.
 
 Adding `--target export --output type=local,dest=.` builds the binary alone and
 drops it in the current directory, if a container is not what you were after.

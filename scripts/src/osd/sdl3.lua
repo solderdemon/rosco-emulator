@@ -109,21 +109,32 @@ function maintargetosdoptions(_target,_subtarget)
 end
 
 
-function sdlconfigcmd()
-	if _OPTIONS["SDL_PKGCONFIG_PATH"] then
-		return path.join(_OPTIONS["SDL_PKGCONFIG_PATH"],"pkg-config") .. " sdl3"
-	elseif not _OPTIONS["SDL_INSTALL_ROOT"] then
-		return pkgconfigcmd() .. " sdl3"
-	else
-		return "PKG_CONFIG_LIBDIR=" .. path.join(_OPTIONS["SDL_INSTALL_ROOT"],"lib","pkgconfig") .. " " .. pkgconfigcmd() .. " sdl3"
-	end
-end
+-- Homebrew does not pull in pkg-config along with SDL3, so on macOS fall back
+-- to looking for the library in the Homebrew prefix when pkg-config is missing
+-- or does not know about it.
+local sdl_pkgconfig = nil
 
 local function sdlpkgconfigcmd()
 	if _OPTIONS["SDL_PKGCONFIG_PATH"] then
 		return path.join(_OPTIONS["SDL_PKGCONFIG_PATH"],"pkg-config")
+	end
+	if not sdl_pkgconfig then
+		sdl_pkgconfig = pkgconfigcmd()
+		if _OPTIONS["targetos"]=="macosx" and not os.execute(sdl_pkgconfig .. " --exists sdl3 2>/dev/null") then
+			local homebrew = "sh '" .. MAME_DIR .. "scripts/build/homebrew-sdl3.sh'"
+			if os.execute(homebrew .. " --exists sdl3") then
+				sdl_pkgconfig = homebrew
+			end
+		end
+	end
+	return sdl_pkgconfig
+end
+
+function sdlconfigcmd()
+	if _OPTIONS["SDL_PKGCONFIG_PATH"] or not _OPTIONS["SDL_INSTALL_ROOT"] then
+		return sdlpkgconfigcmd() .. " sdl3"
 	else
-		return pkgconfigcmd()
+		return "PKG_CONFIG_LIBDIR=" .. path.join(_OPTIONS["SDL_INSTALL_ROOT"],"lib","pkgconfig") .. " " .. pkgconfigcmd() .. " sdl3"
 	end
 end
 
