@@ -40,8 +40,11 @@ WORKDIR /src
 COPY . .
 
 # SYMBOLS=0 keeps the 24MB of DWARF out of the image, and REGENIE=1 because the
-# makefile does not notice any of these options changing on their own.
-RUN make -j"$(nproc)" REGENIE=1 USE_QTDEBUG=0 SYMBOLS=0 STRIP_SYMBOLS=1 \
+# makefile does not notice any of these options changing on their own. JOBS
+# caps the parallelism where there are more cores than memory to go with them,
+# as in Docker Desktop: --build-arg JOBS=4.
+ARG JOBS=
+RUN make -j"${JOBS:-$(nproc)}" REGENIE=1 USE_QTDEBUG=0 SYMBOLS=0 STRIP_SYMBOLS=1 \
 	&& strip -s rosco
 
 # A stage holding nothing but the binary, so the release build can pull it out
