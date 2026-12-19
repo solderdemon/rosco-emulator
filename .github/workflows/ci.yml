@@ -8,9 +8,18 @@ on:
 
 jobs:
   build:
-    name: Build and smoke test
-    runs-on: ubuntu-latest
+    name: Build and smoke test (${{ matrix.machine }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: x86_64
+            runner: ubuntu-latest
+          - machine: aarch64
+            runner: ubuntu-24.04-arm
 
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -35,9 +44,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-${{ runner.os }}-${{ github.sha }}
+          key: ccache-${{ runner.os }}-${{ matrix.machine }}-${{ github.sha }}
           restore-keys: |
-            ccache-${{ runner.os }}-
+            ccache-${{ runner.os }}-${{ matrix.machine }}-
 
       # REGENIE=1 because the makefile does not notice these options changing
       # between runs, and a restored ccache brings the generated project files
@@ -59,6 +68,6 @@ jobs:
       - name: Upload the binary
         uses: actions/upload-artifact@v4
         with:
-          name: rosco-linux-x86_64
+          name: rosco-linux-${{ matrix.machine }}
           path: rosco
           retention-days: 14
