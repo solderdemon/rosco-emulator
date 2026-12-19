@@ -35,6 +35,41 @@ $0000, which the address decoder mirrors at $0001 and reads back from the RAM
 underneath. The firmware's own power-on self test walks every RAM and ROM bank,
 so a clean boot exercises the whole memory map.
 
+### Expansion cards
+
+Both families have a busboard with room for four cards next to the host, which
+sits in `BUS1`. The slots are empty unless you ask for something, so a plain
+run is still the bare board:
+
+```sh
+./rosco rosco_m68k_010 -bus2 ram -bus3 gpio -bus4 ym2149 -bus5 video
+./rosco rosco_6502 -bus2 video -bus3 ym2149
+```
+
+| Card    | rosco_m68k                                         | rosco_6502                                          |
+| ------- | -------------------------------------------------- | --------------------------------------------------- |
+| `ym2149` | YM2149F at `$F00101`/`$F00103`                     | YM2149F at `$C100`/`$C101`                          |
+| `gpio`  | 4 x 8 bits at `$F40001`-`$F40009`                  | 4 x 8 bits at `$C400`-`$C404`                       |
+| `ram`   | 1-4MB, from `$100000` by default                   | 1MB in 4KB pages at `$D000`, page register `$CF00`  |
+| `video` | 640x480 mono at `$A00001`, register `$B00001`      | 320x240 RGB332 window at `$D000`, register `$C800`  |
+
+The slot makes no difference, as on the real bus. Cards that decode the same
+addresses cannot be used together and the emulator refuses to start - on the
+rosco_6502 that is `ram` and `video`, which share `$D000`-`$DFFF`.
+
+- Jumpers (RAM base address and size, page register address) are in the
+  emulator's menu under Machine Configuration.
+- GPIO pins have pull-ups and read high. Each one has a "to GND" switch that can
+  be given a key under Input Settings, and the `gpio_pin0`-`gpio_pin31` outputs
+  carry the pin levels for Lua scripts.
+- A CPU access to video memory while the picture is being drawn shows up as
+  snow, like on the cards. It can be turned off in Machine Configuration.
+
+The cards are modelled from their GAL and CPLD sources: register maps, mirrors,
+wait states and, on the m68k, the bus errors of cycles a card does not
+acknowledge. That makes them good for writing drivers. It says nothing about
+the electrical side or timing margins of a board.
+
 ### Known limitations
 
 The firmware measures CPU speed against the DUART timer and prints the result
@@ -278,6 +313,13 @@ about eight seconds for all five, and is what CI runs on every push:
 ```sh
 scripts/smoke-test.sh                    # all of them
 scripts/smoke-test.sh -t 16 rosco_6502   # one, given longer
+```
+
+`scripts/test-cards.py` plugs the expansion cards into every machine and checks
+their memory, registers, picture and sound. It needs nothing beyond Python:
+
+```sh
+python3 scripts/test-cards.py
 ```
 
 Other options: `-t SECONDS` for how long to run (default 11 emulated seconds,

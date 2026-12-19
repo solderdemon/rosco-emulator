@@ -20,6 +20,8 @@
  * - 4 x 8KB banked ROM at $E000 (32KB total)
  * - XR68C681 DUART at $C000 (IRQ), two RS-232 channels, timers and the
  *   bit-banged SPI SD card, wired exactly as on the rosco_m68k
+ * - Optional busboard with four slots for SolderDemon expansion cards, which
+ *   decode the free part of $C010-$DFFF
  * - Address decode and glue in two Atmel F22V10C PLDs
  *
  * The bank register lives at $0000. The address decoder ignores A0 when it
@@ -39,6 +41,8 @@
 #include "machine/mc68681.h"
 #include "machine/spi_sdcard.h"
 
+#include "expansion/expbus.h"
+
 
 namespace {
 
@@ -52,6 +56,7 @@ public:
 		, m_terminal(*this, "terminal")
 		, m_host(*this, "host")
 		, m_sdcard(*this, "sdcard")
+		, m_expbus(*this, "expbus")
 		, m_rombank(*this, "rombank")
 		, m_rambank(*this, "rambank")
 		, m_lowram(*this, "lowram")
@@ -84,6 +89,7 @@ private:
 	required_device<rs232_port_device> m_terminal;
 	required_device<rs232_port_device> m_host;
 	required_device<spi_sdcard_device> m_sdcard;
+	required_device<rosco_expbus_device> m_expbus;
 
 	required_memory_bank m_rombank;
 	required_memory_bank m_rambank;
@@ -230,6 +236,14 @@ void rosco_6502_state::rosco_6502(machine_config &config)
 
 	SPI_SDCARD(config, m_sdcard, 0);
 	m_sdcard->spi_miso_callback().set(m_duart, FUNC(xr68c681_device::ip2_w));
+
+	// The host board takes BUS1 on the busboard, cards go into the rest
+	ROSCO_EXPBUS(config, m_expbus);
+	m_expbus->set_space(m_maincpu, AS_PROGRAM);
+	ROSCO_SLOT(config, "bus2", m_expbus, rosco_6502_cards);
+	ROSCO_SLOT(config, "bus3", m_expbus, rosco_6502_cards);
+	ROSCO_SLOT(config, "bus4", m_expbus, rosco_6502_cards);
+	ROSCO_SLOT(config, "bus5", m_expbus, rosco_6502_cards);
 
 	// Drop a raw binary straight into memory instead of pasting Intel hex
 	// into the monitor or putting it on the SD card. The delay lets the

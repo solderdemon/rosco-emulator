@@ -23,6 +23,7 @@
  * - XR68C681 DUART at 0xf00000 (IRQ 4), two RS-232 channels
  * - SPI SD card bit-banged off the DUART output port
  * - IDE/ATA interface at 0xf80040 (IRQ 3)
+ * - Optional busboard with four slots for SolderDemon expansion cards
  *
  * The first eight bytes of the address space are overlaid with ROM at
  * reset so that the CPU fetches its initial SSP/PC from the monitor; the
@@ -44,6 +45,8 @@
 #include "machine/mc68681.h"
 #include "machine/spi_sdcard.h"
 
+#include "expansion/expbus.h"
+
 
 namespace {
 
@@ -58,6 +61,7 @@ public:
 		, m_host(*this, "host")
 		, m_sdcard(*this, "sdcard")
 		, m_ata(*this, "ata")
+		, m_expbus(*this, "expbus")
 	{ }
 
 protected:
@@ -84,6 +88,7 @@ protected:
 	uint16_t unmapped_exp_r(offs_t offset, uint16_t mem_mask);
 	void unmapped_exp_w(offs_t offset, uint16_t data, uint16_t mem_mask);
 	void set_bus_error(uint32_t address, bool rw, uint16_t mem_mask);
+	void card_bus_error(uint32_t address, bool rw);
 
 private:
 	required_device<rs232_port_device> m_terminal;
@@ -91,6 +96,7 @@ private:
 
 	required_device<spi_sdcard_device> m_sdcard;
 	required_device<ata_interface_device> m_ata;
+	required_device<rosco_expbus_device> m_expbus;
 
 	emu_timer *m_bus_error_timer = nullptr;
 
@@ -306,6 +312,15 @@ void rosco_m68k_state::rosco_m68k(machine_config &config)
 
 	ATA_INTERFACE(config, m_ata, 0).options(ata_devices, "hdd", nullptr, false);
 	m_ata->irq_handler().set_inputline(m_maincpu, M68K_IRQ_3);
+
+	// The host board takes BUS1 on the busboard, cards go into the rest
+	ROSCO_EXPBUS(config, m_expbus);
+	m_expbus->set_space(m_maincpu, AS_PROGRAM);
+	m_expbus->set_berr_callback(FUNC(rosco_m68k_state::card_bus_error));
+	ROSCO_SLOT(config, "bus2", m_expbus, rosco_m68k_cards);
+	ROSCO_SLOT(config, "bus3", m_expbus, rosco_m68k_cards);
+	ROSCO_SLOT(config, "bus4", m_expbus, rosco_m68k_cards);
+	ROSCO_SLOT(config, "bus5", m_expbus, rosco_m68k_cards);
 
 	// Drop a raw binary straight into memory instead of sending it over
 	// Kermit or putting it on the SD card. The delay lets the firmware
@@ -540,6 +555,12 @@ void rosco_m68k_state::set_bus_error(uint32_t address, bool rw, uint16_t mem_mas
 	signal_bus_error(address, rw);
 
 	m_bus_error_timer->adjust(m_maincpu->cycles_to_attotime(16)); // let rmw cycles complete
+}
+
+void rosco_m68k_state::card_bus_error(uint32_t address, bool rw)
+{
+	// A card that decodes a cycle but does not acknowledge it
+	set_bus_error(address, rw, 0xffff);
 }
 
 void rosco_m68k_musashi_state::signal_bus_error(uint32_t address, bool rw)
