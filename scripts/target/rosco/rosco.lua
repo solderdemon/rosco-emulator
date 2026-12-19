@@ -99,6 +99,18 @@ function createProjects_rosco_rosco(_target, _subtarget)
 	files {
 		MAME_DIR .. "src/rosco/drivers/rosco_m68k.cpp",
 		MAME_DIR .. "src/rosco/drivers/rosco_6502.cpp",
+		MAME_DIR .. "src/rosco/expansion/expbus.cpp",
+		MAME_DIR .. "src/rosco/expansion/expbus.h",
+		MAME_DIR .. "src/rosco/expansion/audio.cpp",
+		MAME_DIR .. "src/rosco/expansion/audio.h",
+		MAME_DIR .. "src/rosco/expansion/gpio.cpp",
+		MAME_DIR .. "src/rosco/expansion/gpio.h",
+		MAME_DIR .. "src/rosco/expansion/ram.cpp",
+		MAME_DIR .. "src/rosco/expansion/ram.h",
+		MAME_DIR .. "src/rosco/expansion/video_6502.cpp",
+		MAME_DIR .. "src/rosco/expansion/video_6502.h",
+		MAME_DIR .. "src/rosco/expansion/video_m68k.cpp",
+		MAME_DIR .. "src/rosco/expansion/video_m68k.h",
 	}
 end
 

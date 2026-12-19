@@ -101,6 +101,7 @@ jobs:
         run: |
           docker run --rm --entrypoint rosco-smoke-test "$IMAGE:$VERSION-$ARCH"
           docker run --rm --entrypoint python3 "$IMAGE:$VERSION-$ARCH" /opt/rosco/scripts/test-sd-boot.py
+          docker run --rm --entrypoint python3 "$IMAGE:$VERSION-$ARCH" /opt/rosco/scripts/test-cards.py
 
       # Taken out of the image that was just tested, so the tarball and the
       # published image carry the exact same binary.
@@ -113,7 +114,7 @@ jobs:
           docker cp "$cid:/opt/rosco/rosco" "$dir/rosco"
           docker rm "$cid"
           chmod +x "$dir/rosco"
-          cp scripts/rosco-test.sh scripts/smoke-test.sh scripts/make-sdcard.py scripts/test-sd-boot.py "$dir/scripts/"
+          cp scripts/rosco-test.sh scripts/smoke-test.sh scripts/make-sdcard.py scripts/test-sd-boot.py scripts/test-cards.py scripts/test-cards.lua "$dir/scripts/"
           cp -r roms bgfx "$dir/"
           cp README.md COPYING "$dir/"
           tar czf "$dir.tar.gz" "$dir"
