@@ -309,8 +309,11 @@ void rosco_m68k_state::rosco_m68k(machine_config &config)
 
 	// Drop a raw binary straight into memory instead of sending it over
 	// Kermit or putting it on the SD card. The delay lets the firmware
-	// finish bringing the hardware up before control is handed over.
-	QUICKLOAD(config, "quickload", "bin,rom", attotime::from_seconds(3))
+	// finish bringing the hardware up before control is handed over: with no
+	// IDE drives attached, firmware 2.42 takes between four and five seconds
+	// to reach its prompt on the 68000, and a program started before that
+	// cannot return to the firmware.
+	QUICKLOAD(config, "quickload", "bin,rom", attotime::from_seconds(6))
 			.set_load_callback(FUNC(rosco_m68k_state::quickload_cb));
 }
 
@@ -567,22 +570,22 @@ void rosco_m68k_000_state::signal_bus_error(uint32_t address, bool rw)
  */
 ROM_START( rosco_m68k_000 )
 	ROM_REGION16_BE(0x100000, "monitor", 0)
-	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x0da000, CRC(13eb1ac1) SHA1(b62d386fa662ac7af3ac5cf472071e0502b88413) )
+	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x00aae2, CRC(f1ae5e35) SHA1(81a0366ee2de4c0c6b830061c2bbddc485b65ab4) )
 ROM_END
 
 ROM_START( rosco_m68k_010 )
 	ROM_REGION16_BE(0x100000, "monitor", 0)
-	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x0da000, CRC(13eb1ac1) SHA1(b62d386fa662ac7af3ac5cf472071e0502b88413) )
+	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x00aae2, CRC(f1ae5e35) SHA1(81a0366ee2de4c0c6b830061c2bbddc485b65ab4) )
 ROM_END
 
 ROM_START( rosco_m68k_020 )
 	ROM_REGION32_BE(0x100000, "monitor", 0)
-	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x0da000, CRC(13eb1ac1) SHA1(b62d386fa662ac7af3ac5cf472071e0502b88413) )
+	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x00aae2, CRC(f1ae5e35) SHA1(81a0366ee2de4c0c6b830061c2bbddc485b65ab4) )
 ROM_END
 
 ROM_START( rosco_m68k_030 )
 	ROM_REGION32_BE(0x100000, "monitor", 0)
-	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x0da000, CRC(13eb1ac1) SHA1(b62d386fa662ac7af3ac5cf472071e0502b88413) )
+	ROM_LOAD( "rosco_m68k.rom", 0x00000, 0x00aae2, CRC(f1ae5e35) SHA1(81a0366ee2de4c0c6b830061c2bbddc485b65ab4) )
 ROM_END
 
 } // anonymous namespace

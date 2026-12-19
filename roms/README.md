@@ -1,4 +1,27 @@
-# rosco_6502 ROM
+# Bundled ROMs
+
+## rosco_m68k
+
+All four `rosco_m68k_*.zip` sets hold the same image: the stable rosco_m68k
+firmware release 2.42 for mainboard 2.x, which prints `Classic 2.42` at boot.
+It is the version the SolderDemon m68k boards use, so a program meets the same
+firmware here as on the hardware. It replaced a 2.50.DEV development snapshot;
+the graphical splash, boot menu, ROMFS and MicroPython in that build are not
+part of 2.42.
+
+The image was put back together from the even and odd ROM files in the
+`solderdemon_m68k-030` hardware project, which come from the upstream
+[v2.42 release](https://github.com/rosco-m68k/rosco_m68k/releases/tag/v2.42).
+It is the ordinary hardware build, not the separate `mame` one.
+
+* Size: 43746 bytes
+* CRC32: `f1ae5e35`
+* SHA1: `81a0366ee2de4c0c6b830061c2bbddc485b65ab4`
+
+When replacing it, update the four archives and the length and checksums in
+`src/rosco/drivers/rosco_m68k.cpp` together, then run `scripts/smoke-test.sh`.
+
+## rosco_6502
 
 The bundled `rosco_6502.zip` contains four concatenated 8 KiB banks built from
 the rosco_6502 hardware repository at commit
