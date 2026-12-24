@@ -78,12 +78,24 @@ def check_cards(machine, cards):
     return None
 
 
+def check_ps2(machine, cards):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = run(machine, cards, Path(tmp), "-bus2:gpio:j2", "ps2", "-autoboot_delay", "8",
+                     "-autoboot_script", str(ROOT / "scripts" / "test-ps2.lua"))
+        if result.returncode or "CARDS OK" not in result.stdout:
+            return result.stdout
+    return None
+
+
 def check_conflict(machine, cards):
     with tempfile.TemporaryDirectory() as tmp:
         result = run(machine, cards, Path(tmp))
         if result.returncode and "both decode" in result.stdout:
             return None
         return "cards at the same address were accepted:\n" + result.stdout
+
+
+LABELS = {check_ps2: " (PS/2 adapter)", check_conflict: " (conflict)"}
 
 
 def main():
@@ -93,13 +105,15 @@ def main():
     jobs += [
         (check_cards, "rosco_6502", ("ram", "gpio", "ym2149")),
         (check_cards, "rosco_6502", ("video", "gpio", "ym2149")),
+        (check_ps2, "rosco_m68k_010", ("gpio",)),
+        (check_ps2, "rosco_6502", ("gpio",)),
         (check_conflict, "rosco_6502", ("ram", "video")),
         (check_conflict, "rosco_m68k_010", ("gpio", "gpio")),
     ]
     failed = 0
     with concurrent.futures.ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
         for job, error in zip(jobs, pool.map(lambda j: j[0](*j[1:]), jobs)):
-            name = f"{job[1]} {'+'.join(job[2])}" + (" (conflict)" if job[0] is check_conflict else "")
+            name = f"{job[1]} {'+'.join(job[2])}" + LABELS.get(job[0], "")
             print("FAIL" if error else "PASS", name)
             if error:
                 failed += 1

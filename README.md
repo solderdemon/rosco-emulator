@@ -63,6 +63,10 @@ rosco_6502 that is `ram` and `video`, which share `$D000`-`$DFFF`.
   can be given a key under Input Settings and is low while the key is held. For
   Lua scripts, the `gpio_pin0`-`gpio_pin31` outputs carry the pin levels and
   `gpio_dir0`-`gpio_dir3` are 1 while port A-D is an output.
+- The PS/2 adapter for the GPIO card plugs into its header J2 or J3 with
+  `-bus2:gpio:j2 ps2`, where `bus2` is the GPIO card's slot. Its keyboard and
+  mouse are emulated down to the clock and data lines, so programs need the
+  adapter's driver as on the board. Your own mouse moves it with `-mouse`.
 - A CPU access to video memory while the picture is being drawn shows up as
   snow, like on the cards. It can be turned off in Machine Configuration.
 

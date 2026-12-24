@@ -15,11 +15,17 @@
  * ground: a pin is low for as long as its input is held. The gpio_pin0-
  * gpio_pin31 outputs carry the level on each header pin, and gpio_dir0-
  * gpio_dir3 are 1 while port A-D is an output.
+ *
+ * An adapter board can be plugged into either header, for example with
+ * -bus2:gpio:j2 ps2 on the command line.
  */
 #include "emu.h"
 #include "gpio.h"
 
+#include "gpio_ps2.h"
 
+
+DEFINE_DEVICE_TYPE(ROSCO_GPIO_HEADER, rosco_gpio_header_device, "rosco_gpio_header", "SolderDemon GPIO header")
 DEFINE_DEVICE_TYPE(ROSCO_M68K_GPIO, rosco_m68k_gpio_device, "rosco_m68k_gpio", "SolderDemon m68k GPIO r1")
 DEFINE_DEVICE_TYPE(ROSCO_6502_GPIO, rosco_6502_gpio_device, "rosco_6502_gpio", "SolderDemon 6502 GPIO r1")
 
@@ -71,11 +77,49 @@ static INPUT_PORTS_START( rosco_gpio )
 INPUT_PORTS_END
 
 
+rosco_gpio_header_device::rosco_gpio_header_device(const machine_config &mconfig, const char *tag, device_t *owner, u32 clock)
+	: device_t(mconfig, ROSCO_GPIO_HEADER, tag, owner, clock)
+	, device_single_card_slot_interface<device_rosco_gpio_adapter_interface>(mconfig, *this)
+	, m_changed_cb(*this)
+{
+}
+
+void rosco_gpio_header_device::device_start()
+{
+}
+
+u16 rosco_gpio_header_device::pins_r()
+{
+	device_rosco_gpio_adapter_interface *const adapter = get_card_device();
+	return adapter ? adapter->header_r() : 0xffff;
+}
+
+void rosco_gpio_header_device::pins_w(u16 pins)
+{
+	device_rosco_gpio_adapter_interface *const adapter = get_card_device();
+	if (adapter)
+		adapter->header_w(pins);
+}
+
+
+device_rosco_gpio_adapter_interface::device_rosco_gpio_adapter_interface(const machine_config &mconfig, device_t &device)
+	: device_interface(device, "roscogpio")
+	, m_header(dynamic_cast<rosco_gpio_header_device *>(device.owner()))
+{
+}
+
+
+static void rosco_gpio_adapters(device_slot_interface &device)
+{
+	device.option_add("ps2", ROSCO_GPIO_PS2);
+}
+
 rosco_gpio_device_base::rosco_gpio_device_base(const machine_config &mconfig, device_type type, const char *tag, device_t *owner, u32 clock)
 	: device_t(mconfig, type, tag, owner, clock)
 	, device_rosco_card_interface(mconfig, *this)
 	, m_latch{ 0, 0, 0, 0 }
 	, m_inputs(*this, "PORT.%u", 0U)
+	, m_headers(*this, "j%u", 2U)
 	, m_pins(*this, "gpio_pin%u", 0U)
 	, m_dirs(*this, "gpio_dir%u", 0U)
 	, m_dir(0)
@@ -85,6 +129,18 @@ rosco_gpio_device_base::rosco_gpio_device_base(const machine_config &mconfig, de
 ioport_constructor rosco_gpio_device_base::device_input_ports() const
 {
 	return INPUT_PORTS_NAME(rosco_gpio);
+}
+
+void rosco_gpio_device_base::device_add_mconfig(machine_config &config)
+{
+	for (auto &header : m_headers)
+	{
+		ROSCO_GPIO_HEADER(config, header);
+		rosco_gpio_adapters(*header);
+		header->set_default_option(nullptr);
+		header->set_fixed(false);
+		header->changed_cb().set(FUNC(rosco_gpio_device_base::adapter_changed));
+	}
 }
 
 void rosco_gpio_device_base::device_start()
@@ -104,11 +160,27 @@ INPUT_CHANGED_MEMBER(rosco_gpio_device_base::header_changed)
 	update_pins();
 }
 
+void rosco_gpio_device_base::adapter_changed(int state)
+{
+	update_pins();
+}
+
+// An output port reads back what it drives, whatever is on the header
+u8 rosco_gpio_device_base::port_level(int port)
+{
+	if (BIT(m_dir, port))
+		return m_latch[port];
+	return m_inputs[port]->read() & (m_headers[port >> 1]->pins_r() >> ((port & 1) * 8));
+}
+
 void rosco_gpio_device_base::update_pins()
 {
+	for (int header = 0; header < 2; header++)
+		m_headers[header]->pins_w(port_level(header * 2) | (port_level(header * 2 + 1) << 8));
+
 	for (int port = 0; port < 4; port++)
 	{
-		const u8 level = BIT(m_dir, port) ? m_latch[port] : m_inputs[port]->read();
+		const u8 level = port_level(port);
 		for (int bit = 0; bit < 8; bit++)
 			m_pins[port * 8 + bit] = BIT(level, bit);
 		m_dirs[port] = BIT(m_dir, port);
@@ -120,9 +192,7 @@ u8 rosco_gpio_device_base::reg_r(offs_t offset, u8 floating)
 	if (offset == 2 || offset > 4)
 		return floating;
 
-	// An output port reads back what it drives, whatever is on the header
-	const int port = (offset > 2) ? (offset - 1) : offset;
-	return BIT(m_dir, port) ? m_latch[port] : m_inputs[port]->read();
+	return port_level((offset > 2) ? (offset - 1) : offset);
 }
 
 void rosco_gpio_device_base::reg_w(offs_t offset, u8 data)

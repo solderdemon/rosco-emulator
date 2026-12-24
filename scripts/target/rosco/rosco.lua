@@ -105,6 +105,8 @@ function createProjects_rosco_rosco(_target, _subtarget)
 		MAME_DIR .. "src/rosco/expansion/audio.h",
 		MAME_DIR .. "src/rosco/expansion/gpio.cpp",
 		MAME_DIR .. "src/rosco/expansion/gpio.h",
+		MAME_DIR .. "src/rosco/expansion/gpio_ps2.cpp",
+		MAME_DIR .. "src/rosco/expansion/gpio_ps2.h",
 		MAME_DIR .. "src/rosco/expansion/ram.cpp",
 		MAME_DIR .. "src/rosco/expansion/ram.h",
 		MAME_DIR .. "src/rosco/expansion/video_6502.cpp",

@@ -114,7 +114,7 @@ jobs:
           docker cp "$cid:/opt/rosco/rosco" "$dir/rosco"
           docker rm "$cid"
           chmod +x "$dir/rosco"
-          cp scripts/rosco-test.sh scripts/smoke-test.sh scripts/make-sdcard.py scripts/test-sd-boot.py scripts/test-cards.py scripts/test-cards.lua "$dir/scripts/"
+          cp scripts/rosco-test.sh scripts/smoke-test.sh scripts/make-sdcard.py scripts/test-sd-boot.py scripts/test-cards.py scripts/test-cards.lua scripts/test-ps2.lua "$dir/scripts/"
           cp -r roms bgfx "$dir/"
           cp README.md COPYING "$dir/"
           tar czf "$dir.tar.gz" "$dir"
