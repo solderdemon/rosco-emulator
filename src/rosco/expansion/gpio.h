@@ -21,6 +21,10 @@ protected:
 	virtual void device_start() override ATTR_COLD;
 	virtual void device_reset() override ATTR_COLD;
 
+public:
+	DECLARE_INPUT_CHANGED_MEMBER(header_changed);
+
+protected:
 	u8 reg_r(offs_t offset, u8 floating);
 	void reg_w(offs_t offset, u8 data);
 
@@ -31,6 +35,7 @@ private:
 
 	required_ioport_array<4> m_inputs;
 	output_finder<32> m_pins;
+	output_finder<4> m_dirs;
 
 	u8 m_dir;
 };

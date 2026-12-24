@@ -48,6 +48,19 @@ local function ram_6502()
 	end
 end
 
+-- a button to ground on A0
+local function gpio_button(state)
+	local port = machine.ioport.ports[present("gpio") .. ":PORT.0"]
+	for _, field in pairs(port.fields) do
+		if field.mask == 1 then field:set_value(state) end
+	end
+end
+
+local function gpio_a0(what, level)
+	check("gpio button " .. what, r(m68k and 0xf40001 or 0xc400), 0xfe | level)
+	check("gpio pin output " .. what, machine.devices[present("gpio")]:output("gpio_pin0"):get(), level)
+end
+
 local function gpio()
 	local base, step = 0xc400, 1
 	if m68k then base, step = 0xf40001, 2 end
@@ -68,11 +81,7 @@ local function gpio()
 	if m68k then check("gpio mirror", r(reg(4) + 0x1ff0), 0x44) end
 	w(reg(2), 0)
 
-	-- a switch to ground on A0
-	local port = machine.ioport.ports[present("gpio") .. ":PORT.0"]
-	for _, field in pairs(port.fields) do
-		if field.mask == 1 then field:set_value(1) end
-	end
+	gpio_button(1)
 end
 
 local function video_screen()
@@ -115,9 +124,7 @@ end
 local frames = 0
 
 local function finish()
-	if present("gpio") then
-		check("gpio switch", r(m68k and 0xf40001 or 0xc400), 0xfe)
-	end
+	if present("gpio") then gpio_a0("released", 1) end
 	if present("video") then
 		local s = video_screen()
 		check("video width", s.width, 640)
@@ -144,5 +151,9 @@ if present("ym2149") then audio() end
 
 cards_frame_subscription = emu.add_machine_frame_notifier(function ()
 	frames = frames + 1
+	if frames == 30 and present("gpio") then
+		gpio_a0("held", 0)
+		gpio_button(0)
+	end
 	if frames == 60 then finish() end
 end)

@@ -11,8 +11,10 @@
  * The m68k card repeats every 16 bytes over $F40000-$F41FFF and answers /LDS
  * cycles only. The 6502 card decodes $C400-$C407 fully.
  *
- * Every pin has a 10k pull-up. The machine inputs act as switches to ground,
- * and the gpio_pin0-gpio_pin31 outputs carry the level on each header pin.
+ * Every pin has a 10k pull-up. The machine inputs act as push buttons to
+ * ground: a pin is low for as long as its input is held. The gpio_pin0-
+ * gpio_pin31 outputs carry the level on each header pin, and gpio_dir0-
+ * gpio_dir3 are 1 while port A-D is an output.
  */
 #include "emu.h"
 #include "gpio.h"
@@ -23,7 +25,8 @@ DEFINE_DEVICE_TYPE(ROSCO_6502_GPIO, rosco_6502_gpio_device, "rosco_6502_gpio", "
 
 
 #define GPIO_PIN(bit, name) \
-	PORT_BIT(1 << (bit), IP_ACTIVE_LOW, IPT_OTHER) PORT_NAME("GPIO " name " to GND") PORT_TOGGLE
+	PORT_BIT(1 << (bit), IP_ACTIVE_LOW, IPT_OTHER) PORT_NAME("GPIO " name " to GND") \
+	PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(rosco_gpio_device_base::header_changed), 0)
 
 static INPUT_PORTS_START( rosco_gpio )
 	PORT_START("PORT.0")
@@ -74,6 +77,7 @@ rosco_gpio_device_base::rosco_gpio_device_base(const machine_config &mconfig, de
 	, m_latch{ 0, 0, 0, 0 }
 	, m_inputs(*this, "PORT.%u", 0U)
 	, m_pins(*this, "gpio_pin%u", 0U)
+	, m_dirs(*this, "gpio_dir%u", 0U)
 	, m_dir(0)
 {
 }
@@ -95,6 +99,11 @@ void rosco_gpio_device_base::device_reset()
 	update_pins();
 }
 
+INPUT_CHANGED_MEMBER(rosco_gpio_device_base::header_changed)
+{
+	update_pins();
+}
+
 void rosco_gpio_device_base::update_pins()
 {
 	for (int port = 0; port < 4; port++)
@@ -102,6 +111,7 @@ void rosco_gpio_device_base::update_pins()
 		const u8 level = BIT(m_dir, port) ? m_latch[port] : m_inputs[port]->read();
 		for (int bit = 0; bit < 8; bit++)
 			m_pins[port * 8 + bit] = BIT(level, bit);
+		m_dirs[port] = BIT(m_dir, port);
 	}
 }
 

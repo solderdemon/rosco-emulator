@@ -59,9 +59,10 @@ rosco_6502 that is `ram` and `video`, which share `$D000`-`$DFFF`.
 
 - Jumpers (RAM base address and size, page register address) are in the
   emulator's menu under Machine Configuration.
-- GPIO pins have pull-ups and read high. Each one has a "to GND" switch that can
-  be given a key under Input Settings, and the `gpio_pin0`-`gpio_pin31` outputs
-  carry the pin levels for Lua scripts.
+- GPIO pins have pull-ups and read high. Each one has a "to GND" push button that
+  can be given a key under Input Settings and is low while the key is held. For
+  Lua scripts, the `gpio_pin0`-`gpio_pin31` outputs carry the pin levels and
+  `gpio_dir0`-`gpio_dir3` are 1 while port A-D is an output.
 - A CPU access to video memory while the picture is being drawn shows up as
   snow, like on the cards. It can be turned off in Machine Configuration.
 
