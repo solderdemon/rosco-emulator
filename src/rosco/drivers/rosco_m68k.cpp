@@ -47,6 +47,10 @@
 
 #include "expansion/expbus.h"
 
+#if defined(ROSCO_WEB)
+#include "expansion/webconsole.h"
+#endif
+
 
 namespace {
 
@@ -298,6 +302,9 @@ void rosco_m68k_state::rosco_m68k(machine_config &config)
 	m_terminal->set_option_device_input_defaults("terminal", DEVICE_INPUT_DEFAULTS_NAME(terminal));
 	m_terminal->set_option_device_input_defaults("null_modem", DEVICE_INPUT_DEFAULTS_NAME(terminal));
 	m_terminal->set_option_device_input_defaults("pty", DEVICE_INPUT_DEFAULTS_NAME(terminal));
+#if defined(ROSCO_WEB)
+	m_terminal->option_add("web", ROSCO_WEB_CONSOLE);
+#endif
 	m_terminal->cts_handler().set(m_duart, FUNC(xr68c681_device::ip0_w));
 
 	RS232_PORT(config, m_host, default_rs232_devices, nullptr);

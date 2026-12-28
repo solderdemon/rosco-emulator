@@ -1090,6 +1090,42 @@ if not toolchain(MAME_BUILD_DIR, subdir) then
 	return -- no action specified
 end
 
+if _OPTIONS["osd"]=="web" then
+
+-- The CPU cores report bus errors by throwing, so exceptions have to work
+-- everywhere rather than in a list of functions
+configuration { "asmjs" }
+	buildoptions {
+		"-std=gnu89",
+		"-Wno-implicit-function-declaration",
+		"-fwasm-exceptions",
+	}
+	buildoptions_cpp {
+		"-std=c++20",
+	}
+	defines {
+		"ASIO_HAS_PTHREADS",
+		"SOUND_DISABLE_THREADING",
+		"ROSCO_WEB",
+	}
+	linkoptions {
+		"-Wl,--start-group",
+		"-Os",
+		"-fwasm-exceptions",
+		"-s MODULARIZE=1",
+		"-s EXPORT_NAME=createRosco",
+		"-s ENVIRONMENT=web,worker,node",
+		"-s INVOKE_RUN=0",
+		"-s EXPORTED_FUNCTIONS=\"['_main', '_malloc', '_free']\"",
+		"-s EXPORTED_RUNTIME_METHODS=\"['callMain', 'FS', 'HEAPU8', 'HEAP16']\"",
+		"-s STACK_SIZE=5MB",
+		"-s ALLOW_MEMORY_GROWTH=1",
+		"-s INITIAL_MEMORY=64MB",
+	}
+	archivesplit_size "20"
+
+else
+
 configuration { "asmjs" }
 	buildoptions {
 		"-std=gnu89",
@@ -1165,6 +1201,8 @@ configuration { "asmjs" }
 		}
 	end
 	archivesplit_size "20"
+
+end
 
 configuration { "android*" }
 	buildoptions {

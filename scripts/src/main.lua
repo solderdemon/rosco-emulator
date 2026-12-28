@@ -84,7 +84,7 @@ end
 		targetextension ".exe"
 
 	configuration { "asmjs" }
-		targetextension ".html"
+		targetextension (_OPTIONS["osd"]=="web" and ".js" or ".html")
 
 	configuration { }
 
@@ -136,9 +136,11 @@ end
 	links {
 		"osd_" .. _OPTIONS["osd"],
 	}
-	links {
-		"qtdbg_" .. _OPTIONS["osd"],
-	}
+	if _OPTIONS["osd"]~="web" then
+		links {
+			"qtdbg_" .. _OPTIONS["osd"],
+		}
+	end
 --if (STANDALONE~=true) then
 	links {
 		"formats",
@@ -202,10 +204,14 @@ end
 			ext_lib("portmidi"),
 		}
 	end
+	if _OPTIONS["osd"]~="web" then
+		links {
+			"bgfx",
+			"bimg",
+			"bx",
+		}
+	end
 	links {
-		"bgfx",
-		"bimg",
-		"bx",
 		"ocore_" .. _OPTIONS["osd"],
 	}
 

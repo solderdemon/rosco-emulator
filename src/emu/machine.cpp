@@ -1432,10 +1432,17 @@ void running_machine::emscripten_main_loop()
 void running_machine::emscripten_set_running_machine(running_machine *machine)
 {
 	emscripten_running_machine = machine;
+#if defined(ROSCO_WEB)
+	// The host steps the machine from here on, so everything on the stack has
+	// to stay alive. A trap leaves without unwinding, where the exception that
+	// emscripten_set_main_loop() throws would be caught by run().
+	__builtin_trap();
+#else
 	EM_ASM (
 		JSMESS.running = true;
 	);
 	emscripten_set_main_loop(&(emscripten_main_loop), 0, 1);
+#endif
 }
 
 running_machine * running_machine::emscripten_get_running_machine()

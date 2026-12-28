@@ -609,12 +609,14 @@ function strip()
 			"$(SILENT) " .. (_OPTIONS['TOOLCHAIN'] or "$(MINGW32)/bin/") .. "strip -s \"$(TARGET)\"",
 		}
 
-	configuration { "asmjs" }
-		postbuildcommands {
-			"$(SILENT) echo Running asmjs finalize.",
-			"$(SILENT) $(EMSCRIPTEN)/emcc -O2 -s TOTAL_MEMORY=268435456 \"$(TARGET)\" -o \"$(TARGET)\".html"
-			-- ALLOW_MEMORY_GROWTH
-		}
+	if _OPTIONS["osd"]~="web" then
+		configuration { "asmjs" }
+			postbuildcommands {
+				"$(SILENT) echo Running asmjs finalize.",
+				"$(SILENT) $(EMSCRIPTEN)/emcc -O2 -s TOTAL_MEMORY=268435456 \"$(TARGET)\" -o \"$(TARGET)\".html"
+				-- ALLOW_MEMORY_GROWTH
+			}
+	end
 
 	configuration {} -- reset configuration
 end

@@ -158,6 +158,21 @@ sudo apt install libsdl2-2.0-0 libsdl2-ttf-2.0-0 libfontconfig1 \
 Anything older, or further afield than Debian, is what the container image is
 for.
 
+## Browser build
+
+`scripts/build-web.sh` compiles the emulator to WebAssembly in the Emscripten
+container, which is how the playground on the SolderDemon site runs it. Docker
+is all it needs:
+
+```sh
+scripts/build-web.sh                       # writes build/web
+node scripts/test-web.mjs program.bin      # runs a rosco_m68k program under Node
+```
+
+The output is `rosco.js`, `rosco.wasm` and the MC68010 ROM set. There is no user
+interface in it: `src/osd/web` exports functions that step the machine and pass
+the picture, sound, console and GPIO pins to the page (`webmain.cpp` and `osdlib_web.cpp`).
+
 ## Docker
 
 ```sh

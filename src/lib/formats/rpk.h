@@ -19,6 +19,7 @@
 #include <cassert>
 #include <list>
 #include <optional>
+#include <vector>
 
 
 /***************************************************************************

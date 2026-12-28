@@ -114,6 +114,13 @@ function createProjects_rosco_rosco(_target, _subtarget)
 		MAME_DIR .. "src/rosco/expansion/video_m68k.cpp",
 		MAME_DIR .. "src/rosco/expansion/video_m68k.h",
 	}
+
+	if _OPTIONS["osd"]=="web" then
+		files {
+			MAME_DIR .. "src/rosco/expansion/webconsole.cpp",
+			MAME_DIR .. "src/rosco/expansion/webconsole.h",
+		}
+	end
 end
 
 function linkProjects_rosco_rosco(_target, _subtarget)
