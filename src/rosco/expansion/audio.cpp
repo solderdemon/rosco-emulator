@@ -12,6 +12,10 @@
 #include "emu.h"
 #include "audio.h"
 
+#if defined(ROSCO_WEB)
+#include "webscope.h"
+#endif
+
 #include "speaker.h"
 
 
@@ -46,6 +50,12 @@ void rosco_audio_device_base::device_add_mconfig(machine_config &config)
 	m_psg->add_route(1, "speaker", 0.50 * 10 / 22, 0);
 	m_psg->add_route(1, "speaker", 0.50 * 10 / 22, 1);
 	m_psg->add_route(2, "speaker", 0.50, 1);
+
+#if defined(ROSCO_WEB)
+	ROSCO_WEB_SCOPE(config, "scope");
+	for (int channel = 0; channel < 3; channel++)
+		m_psg->add_route(channel, "scope", 1.0, channel);
+#endif
 }
 
 void rosco_audio_device_base::psg_w(offs_t offset, u8 data)

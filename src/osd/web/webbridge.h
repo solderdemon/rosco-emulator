@@ -17,6 +17,7 @@ struct web_bridge
 {
 	std::deque<uint8_t> console_in;
 	std::vector<uint8_t> console_out;
+	std::vector<int16_t> channels;
 
 	static web_bridge &instance();
 };

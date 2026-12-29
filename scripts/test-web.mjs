@@ -35,6 +35,7 @@ const buffer = rosco._malloc(65536)
 let text = ''
 let peak = 0
 let pins = new Set()
+const channels = [0, 1, 2].map(() => ({ low: Infinity, high: -Infinity }))
 const run = (seconds) => {
 	const started = performance.now()
 	for (let i = 0; i < seconds * 50; i++) {
@@ -45,6 +46,14 @@ const run = (seconds) => {
 		while ((samples = rosco._web_sound_read(buffer, 32768)) > 0) {
 			for (let n = 0; n < samples; n++) peak = Math.max(peak, Math.abs(rosco.HEAP16[(buffer >> 1) + n]))
 		}
+		while ((samples = rosco._web_channels_read(buffer, 32766)) > 0) {
+			for (let n = 0; n < samples; n++) {
+				const value = rosco.HEAP16[(buffer >> 1) + n]
+				const channel = channels[n % 3]
+				channel.low = Math.min(channel.low, value)
+				channel.high = Math.max(channel.high, value)
+			}
+		}
 		pins.add(rosco._web_gpio_pins() >>> 0)
 	}
 	return (seconds * 1000) / (performance.now() - started)
@@ -53,6 +62,7 @@ const run = (seconds) => {
 const boot = run(6)
 pins = new Set()
 peak = 0
+for (const channel of channels) Object.assign(channel, { low: Infinity, high: -Infinity })
 const speed = run(2)
 rosco._web_gpio_press(0x05)
 run(1)
@@ -65,5 +75,5 @@ console.log(text.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '').replace(/\r/g, ''))
 console.log(`speed: ${boot.toFixed(1)}x booting, ${speed.toFixed(1)}x running`)
 console.log(`gpio: ${pins.size} different states, directions ${rosco._web_gpio_directions()}, port A ${(rosco._web_gpio_pins() & 0xff).toString(2)}`)
 console.log(`picture: ${width}x${height}, ${picture.reduce((n, p) => n + (p === 0xffffffff), 0)} lit pixels`)
-console.log(`sound: peak ${peak}`)
+console.log(`sound: peak ${peak}, channels ${channels.map(({ low, high }) => `${low}..${high}`).join(' ')}`)
 process.exit(0)

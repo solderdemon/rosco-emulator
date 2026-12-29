@@ -311,6 +311,9 @@ EMSCRIPTEN_KEEPALIVE uint32_t web_picture_frame() { return s_osd->frame(); }
 // Interleaved stereo; returns the number of int16 values, not of frames
 EMSCRIPTEN_KEEPALIVE int web_sound_read(int16_t *buffer, int count) { return drain(s_osd->sound(), buffer, count); }
 
+// The PSG's outputs A, B and C, interleaved at 48 kHz; also counts values
+EMSCRIPTEN_KEEPALIVE int web_channels_read(int16_t *buffer, int count) { return drain(web_bridge::instance().channels, buffer, count); }
+
 EMSCRIPTEN_KEEPALIVE int web_console_read(uint8_t *buffer, int count) { return drain(web_bridge::instance().console_out, buffer, count); }
 EMSCRIPTEN_KEEPALIVE void web_console_write(const uint8_t *data, int count)
 {

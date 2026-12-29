@@ -119,6 +119,8 @@ function createProjects_rosco_rosco(_target, _subtarget)
 		files {
 			MAME_DIR .. "src/rosco/expansion/webconsole.cpp",
 			MAME_DIR .. "src/rosco/expansion/webconsole.h",
+			MAME_DIR .. "src/rosco/expansion/webscope.cpp",
+			MAME_DIR .. "src/rosco/expansion/webscope.h",
 		}
 	end
 end
